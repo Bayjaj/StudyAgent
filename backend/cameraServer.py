@@ -4,7 +4,23 @@ import cv2
 import base64
 import csv
 import time
-from picamera2 import Picamera2
+import os
+import sys
+
+try:
+    from picamera2 import Picamera2
+except ModuleNotFoundError:
+    # Raspberry Pi OS often installs picamera2 in system dist-packages,
+    # which may not be visible inside a local venv.
+    sys_dist_packages = "/usr/lib/python3/dist-packages"
+    if os.path.isdir(sys_dist_packages) and sys_dist_packages not in sys.path:
+        sys.path.append(sys_dist_packages)
+        try:
+            from picamera2 import Picamera2
+        except ModuleNotFoundError:
+            Picamera2 = None
+    else:
+        Picamera2 = None
 
 # load face detection model (opencv haar cascade)
 faceCascade = cv2.CascadeClassifier(
@@ -15,15 +31,43 @@ faceCascade = cv2.CascadeClassifier(
 if faceCascade.empty():
     raise RuntimeError("Failed to load the face cascade")
 
-# setup camera (keeping full 1920x1080 like we said)
-picam2 = Picamera2()
-picam2.configure(
-    picam2.create_video_configuration(
-        main={"size": (1920, 1080)},
-        controls={"ScalerCrop": (0, 0, 4608, 2592)}
-    )
-)
-picam2.start()
+# setup camera
+picam2 = None
+fallback_camera = None
+
+if Picamera2 is not None:
+    try:
+        picam2 = Picamera2()
+        picam2.configure(
+            picam2.create_video_configuration(
+                main={"size": (1920, 1080)},
+                controls={"ScalerCrop": (0, 0, 4608, 2592)}
+            )
+        )
+        picam2.start()
+        print("Camera source: Picamera2")
+    except Exception as exc:
+        picam2 = None
+        print(f"Picamera2 init failed, falling back to OpenCV camera: {exc}")
+
+if picam2 is None:
+    fallback_camera = cv2.VideoCapture(0)
+    if not fallback_camera.isOpened():
+        raise RuntimeError(
+            "No camera available. Install/configure Picamera2 or ensure /dev/video0 is accessible."
+        )
+    print("Camera source: OpenCV VideoCapture(0)")
+
+
+def get_frame():
+    if picam2 is not None:
+        frame = picam2.capture_array()
+        return cv2.cvtColor(frame, cv2.COLOR_RGB2BGR)
+
+    success, frame = fallback_camera.read()
+    if not success:
+        return None
+    return frame
 
 
 # save what the camera sees as numbers so we can train ML later
@@ -40,14 +84,16 @@ def saveFeatures(features):
         ])
 
 
-async def streamCamera(websocket, path):
+async def streamCamera(websocket, path=None):
     print("Client connected")
 
     try:
         while True:
             # grab frame from camera
-            frame = picam2.capture_array()
-            frame = cv2.cvtColor(frame, cv2.COLOR_RGB2BGR)
+            frame = get_frame()
+            if frame is None:
+                await asyncio.sleep(0.2)
+                continue
 
             # convert to grayscale for detection
             gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
@@ -130,8 +176,14 @@ async def streamCamera(websocket, path):
 async def main():
     print("Starting camera websocket server...")
 
-    async with websockets.serve(streamCamera, "0.0.0.0", 8080):
-        await asyncio.Future()
+    try:
+        async with websockets.serve(streamCamera, "0.0.0.0", 8080):
+            await asyncio.Future()
+    finally:
+        if fallback_camera is not None:
+            fallback_camera.release()
+        if picam2 is not None:
+            picam2.stop()
 
 
 asyncio.run(main())

@@ -2,12 +2,28 @@
 
 import { useEffect, useState } from "react";
 
+function getCameraWebSocketUrl() {
+  // Allow manual override when needed (e.g., remote camera host)
+  if (process.env.NEXT_PUBLIC_CAMERA_WS_URL) {
+    return process.env.NEXT_PUBLIC_CAMERA_WS_URL;
+  }
+
+  if (typeof window === "undefined") {
+    return "";
+  }
+
+  const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+  const host = window.location.hostname;
+  return `${protocol}://${host}:8080`;
+}
+
 export default function Home() {
   const [status, setStatus] = useState("Not connected");
   const [frame, setFrame] = useState("");
 
   useEffect(() => {
-    const socket = new WebSocket("ws://10.130.1.186:8080");
+    const resolvedSocketUrl = getCameraWebSocketUrl();
+    const socket = new WebSocket(resolvedSocketUrl);
 
     socket.onopen = () => {
       setStatus("Connected");
@@ -22,8 +38,8 @@ export default function Home() {
     };
 
     socket.onerror = (error) => {
-      console.error("WebSocket error:", error);
-      setStatus("Error");
+      console.error("WebSocket error:", error, "URL:", resolvedSocketUrl);
+      setStatus("Connection error");
     };
 
     return () => {
@@ -36,6 +52,10 @@ export default function Home() {
       <div className="flex flex-col items-center gap-6">
         <h1 className="text-3xl font-bold">StudyAgent</h1>
         <p>Status: {status}</p>
+        <p className="text-sm text-neutral-400">
+          Camera socket:{" "}
+          {process.env.NEXT_PUBLIC_CAMERA_WS_URL || "ws://<current-host>:8080"}
+        </p>
 
         <div className="w-[800px] h-[450px] border border-neutral-700 bg-black flex items-center justify-center overflow-hidden">
           {frame ? (
