@@ -1,7 +1,7 @@
 # StudyAgent Backend
 
 ## What it does
-- Captures camera frames (Picamera2 preferred, OpenCV fallback).
+- Captures camera frames through Picamera2 (Raspberry Pi camera stack).
 - Tracks one face with MediaPipe Face Mesh when available (Haar cascade fallback).
 - Estimates head pose (pitch + landmark ratio) and eye-down ratio for head-down gating.
 - Detects phones with pretrained YOLO (class `cell phone`) when available.
@@ -44,7 +44,6 @@ python3 cameraServer.py
 - `STUDY_AGENT_LOOK_DOWN_SECONDS` (default `1.8`)
 - `STUDY_AGENT_RECOVERY_SECONDS` (default `0.8`)
 - `STUDY_AGENT_JPEG_QUALITY` (default `75`)
-- `STUDY_AGENT_CAMERA_INDEX` (default `0`)
 - `STUDY_AGENT_HEAD_DOWN_PITCH` (default `12.0`)
 - `STUDY_AGENT_HEAD_DOWN_RATIO` (default `0.40`)
 - `STUDY_AGENT_PITCH_INVERT` (default `false`)

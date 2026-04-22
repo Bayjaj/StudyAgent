@@ -98,7 +98,6 @@ class RuntimeConfig:
     look_down_seconds: float = env_float("STUDY_AGENT_LOOK_DOWN_SECONDS", 1.8)
     recovery_seconds: float = env_float("STUDY_AGENT_RECOVERY_SECONDS", 0.8)
     jpeg_quality: int = env_int("STUDY_AGENT_JPEG_QUALITY", 75)
-    camera_index: int = env_int("STUDY_AGENT_CAMERA_INDEX", 0)
 
     head_down_pitch_degrees: float = env_float("STUDY_AGENT_HEAD_DOWN_PITCH", 12.0)
     head_down_nose_eye_ratio: float = env_float("STUDY_AGENT_HEAD_DOWN_RATIO", 0.40)
@@ -177,7 +176,6 @@ class StudyAgentRuntime:
         self.capture_thread: threading.Thread | None = None
 
         self.picam2 = None
-        self.cv_camera = None
         self.camera_source = "not_initialized"
         self.camera_error = ""
 
@@ -507,40 +505,25 @@ class StudyAgentRuntime:
                 time.sleep(sleep_for)
 
     def _initialize_camera(self) -> None:
-        if Picamera2 is not None:
-            try:
-                self.picam2 = Picamera2()
-                config = self.picam2.create_video_configuration(
-                    main={"size": (self.config.camera_width, self.config.camera_height)}
-                )
-                self.picam2.configure(config)
-                self.picam2.start()
-                with self.lock:
-                    self.camera_source = "Picamera2"
-                    self.camera_error = ""
-                return
-            except Exception as exc:
-                with self.lock:
-                    self.camera_error = f"Picamera2 unavailable: {exc}"
-                self.picam2 = None
-
-        self.cv_camera = cv2.VideoCapture(self.config.camera_index)
-        if not self.cv_camera.isOpened():
+        if Picamera2 is None:
             raise RuntimeError(
-                "Failed to open camera. Ensure no other process owns it and /dev/video0 is accessible."
+                "Picamera2 is required. Install/enable Picamera2 on Raspberry Pi and retry."
             )
-
-        self.cv_camera.set(cv2.CAP_PROP_FRAME_WIDTH, self.config.camera_width)
-        self.cv_camera.set(cv2.CAP_PROP_FRAME_HEIGHT, self.config.camera_height)
-
-        with self.lock:
-            self.camera_source = f"OpenCV VideoCapture({self.config.camera_index})"
-            self.camera_error = ""
+        try:
+            self.picam2 = Picamera2()
+            config = self.picam2.create_video_configuration(
+                main={"size": (self.config.camera_width, self.config.camera_height)}
+            )
+            self.picam2.configure(config)
+            self.picam2.start()
+            with self.lock:
+                self.camera_source = "Picamera2"
+                self.camera_error = ""
+        except Exception as exc:
+            self.picam2 = None
+            raise RuntimeError(f"Picamera2 initialization failed: {exc}") from exc
 
     def _release_camera(self) -> None:
-        if self.cv_camera is not None:
-            self.cv_camera.release()
-            self.cv_camera = None
         if self.picam2 is not None:
             self.picam2.stop()
             self.picam2 = None
@@ -556,11 +539,6 @@ class StudyAgentRuntime:
         if self.picam2 is not None:
             frame_rgb = self.picam2.capture_array()
             return cv2.cvtColor(frame_rgb, cv2.COLOR_RGB2BGR)
-
-        if self.cv_camera is not None:
-            ok, frame = self.cv_camera.read()
-            if ok:
-                return frame
 
         return None
 
