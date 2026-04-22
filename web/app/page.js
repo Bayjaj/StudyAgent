@@ -95,6 +95,21 @@ function attentionLabel(value) {
   }
 }
 
+function getCameraWebSocketUrl() {
+  // Allow manual override when needed (e.g., remote camera host)
+  if (process.env.NEXT_PUBLIC_CAMERA_WS_URL) {
+    return process.env.NEXT_PUBLIC_CAMERA_WS_URL;
+  }
+
+  if (typeof window === "undefined") {
+    return "";
+  }
+
+  const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+  const host = window.location.hostname;
+  return `${protocol}://${host}:8080`;
+}
+
 export default function Home() {
   const [connectionStatus, setConnectionStatus] = useState("connecting");
   const [frameSrc, setFrameSrc] = useState("");
