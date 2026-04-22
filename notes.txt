@@ -1,0 +1,7 @@
+Let me tell you exactly what I'm trying to achieve, and we can literally start from the top.
+
+I am trying to create a study agent. What it does is it tracks a single face on the camera and what that person is doing. If the person is looking down at a phone, it should play a subtle alarm sound to get them to focus back on task.
+
+This is supposed to be displayed and controlled through a web application. So the website should be very simple, just say study agent, connection status, show the camera feed, and have a few buttons. One for pausing studying (so if they need to walk away from the computer it doesn't freak out), if they need to look at their phone it wont sound the alarm
+
+I need you to break this into reasonable chunks. If you have to scrap literally everything that's already here, that's completely fine. I don't know where you are going to get the dataset or if you plan on having me train the data. I don't know what more information you need. In a perfect world we can deploy this to vercel later on, but dont worry about that right now. Please give me feedback on the realism of this project, if it's been done before and what you might reference, and finally what more information you might need to make this successful.
