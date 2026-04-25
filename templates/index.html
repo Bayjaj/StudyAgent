@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study Agent</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+  <header>
+    <h1>Study Agent</h1>
+    <div class="cam-status">
+      <span class="cam-dot" id="camDot"></span>
+      <span id="camStatusText">Connecting…</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Camera feed -->
+    <section class="video-section">
+      <div class="video-wrapper">
+        <video id="webcam" autoplay playsinline muted></video>
+        <canvas id="overlayCanvas"></canvas>
+        <div class="live-badge">LIVE</div>
+      </div>
+    </section>
+
+    <!-- Controls -->
+    <aside class="controls">
+
+      <div class="status-card" id="statusCard">
+        <div class="status-icon" id="statusIcon">👁️</div>
+        <div class="status-title" id="statusTitle">Initializing</div>
+        <div class="status-desc" id="statusDesc">Starting camera…</div>
+      </div>
+
+      <div class="info-panel">
+        <div class="info-row">
+          <span>Alarms today</span>
+          <span id="alarmCount">0</span>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button id="pauseBtn" class="btn btn-pause">Pause Studying</button>
+        <button id="cameraBtn" class="btn btn-camera">Internal Camera</button>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- Alarm overlay -->
+  <div id="alarmOverlay" class="alarm-overlay hidden">
+    <div class="alarm-box">
+      <div class="alarm-icon-big">🚨</div>
+      <h2>Focus Lost!</h2>
+      <p>GET BACK TO STUDYING!!</p>
+      <button id="dismissBtn" class="btn btn-dismiss">
+        I'm sorry, I'll be focused now…
+      </button>
+    </div>
+  </div>
+
+  <audio id="sirenAudio" src="/static/sirens.mp3" loop></audio>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
