@@ -9,7 +9,7 @@ It tracks your face, head position, and eye gaze direction. If you look away —
 - Detects your face and eyes using **MediaPipe Face Mesh** (falls back to OpenCV if unavailable)
 - Tracks gaze direction by measuring iris position within the eye socket
 - Flags distraction if you look down, left, or right with your head or eyes
-- Requires two consecutive bad frames before the alarm fires to avoid false positives
+- Requires 30 consecutive bad frames before the alarm fires to avoid false positives
 - Looking up is intentionally ignored — that's just thinking
 
 ## Requirements
